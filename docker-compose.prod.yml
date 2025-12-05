@@ -1,0 +1,157 @@
+# ============================================
+# BadMen Chat - Production Environment
+# ============================================
+# This configuration is for PRODUCTION DEPLOYMENT
+# - Uses persistent volumes in /home/social/volumes/
+# - NO source code mounting (uses built image)
+# - Optimized for production performance
+# - Repository will be DELETED after each deploy
+# ============================================
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: badmenpostgresprod
+    environment:
+      POSTGRES_DB: ${DB_NAME:-badmen}
+      POSTGRES_USER: ${DB_USER:-badmen_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      # Performance tuning for production
+      POSTGRES_INITDB_ARGS: "-E UTF8 --locale=en_US.UTF-8"
+    volumes:
+      # PERSISTENT: Database data - SURVIVES container recreation
+      - /home/social/volumes/badmen/postgres-data:/var/lib/postgresql/data
+    ports:
+      # Only expose internally, not to host (remove this line if not needed for debugging)
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-badmen_user} -d ${DB_NAME:-badmen}"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - badmen_network
+    restart: always
+    # Resource limits (adjust based on your server capacity)
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+  redis:
+    image: redis:7-alpine
+    container_name: badmenredisprod
+    command: redis-server --appendonly yes --appendfsync everysec --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      # PERSISTENT: Redis AOF data - SURVIVES container recreation
+      - /home/social/volumes/badmen/redis-data:/data
+    ports:
+      # Only expose internally, not to host
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - badmen_network
+    restart: always
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        - BUILD_ENV=production
+    container_name: badmenbackendprod
+    env_file:
+      - app.properties
+    environment:
+      # Production-specific overrides
+      DATABASE_URL: postgresql://${DB_USER:-badmen_user}:${DB_PASSWORD}@postgres:5432/${DB_NAME:-badmen}
+      REDIS_URL: redis://redis:6379/0
+      FRONTEND_URL: ${HOST_URL:-https://www.weird-core.com}
+      UPLOAD_DIR: /app/uploads
+      APP_ENV: production
+    volumes:
+      # NO source code mounting in production
+      # Frontend static files (if needed, otherwise remove)
+      - ./frontend:/app/frontend:ro
+      # PERSISTENT: Uploaded files - SURVIVES container recreation
+      - /home/social/volumes/badmen/uploads:/app/uploads
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - badmen_network
+    restart: always
+    # Production mode - NO hot-reload
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4 --loop uvloop --http httptools
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    # Security hardening
+    security_opt:
+      - no-new-privileges:true
+    read_only: false  # Set to true if possible, but uploads need write access
+
+networks:
+  badmen_network:
+    driver: bridge
+
+# ============================================
+# VOLUMES SUMMARY (Production)
+# ============================================
+# All persistent data MUST be in /home/social/volumes/badmen/:
+#   - /home/social/volumes/badmen/postgres-data/   (PostgreSQL database)
+#   - /home/social/volumes/badmen/redis-data/      (Redis AOF persistence)
+#   - /home/social/volumes/badmen/uploads/         (User uploaded images)
+#     - /home/social/volumes/badmen/uploads/profile_pics/
+#     - /home/social/volumes/badmen/uploads/group_pics/
+#
+# IMPORTANT: Create these directories BEFORE first deployment:
+#   mkdir -p /home/social/volumes/badmen/{postgres-data,redis-data,uploads/profile_pics,uploads/group_pics}
+#   chown -R 1000:1000 /home/social/volumes/badmen/uploads
+#   chmod -R 755 /home/social/volumes/badmen/uploads
+# ============================================
+
+# ============================================
+# DEPLOYMENT NOTES
+# ============================================
+# 1. The repository directory will be DELETED after each deploy
+# 2. Only data in /home/social/volumes/badmen/ persists
+# 3. app.properties must be created in the deployment directory before running
+# 4. Use this command to deploy:
+#    docker-compose -f docker-compose.prod.yml up -d --build
+# 5. To update the application:
+#    docker-compose -f docker-compose.prod.yml down
+#    (repository gets deleted here)
+#    (clone fresh repository)
+#    (copy app.properties to new repository directory)
+#    docker-compose -f docker-compose.prod.yml up -d --build
+# ============================================

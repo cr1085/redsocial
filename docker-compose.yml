@@ -1,0 +1,95 @@
+# ============================================
+# BadMen Chat - Development Environment
+# ============================================
+# This configuration is for LOCAL DEVELOPMENT
+# - Uses local volumes in ./dev-volumes/
+# - Enables hot-reload for backend
+# - Exposes all ports for debugging
+# ============================================
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: badmenpostgresdev
+    environment:
+      POSTGRES_DB: ${DB_NAME:-badmen}
+      POSTGRES_USER: ${DB_USER:-badmen_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-badmen_secure_pass_2024}
+    volumes:
+      # PERSISTENT: Database data in local dev-volumes
+      - ./dev-volumes/postgres-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-badmen_user} -d ${DB_NAME:-badmen}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - badmen_network
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: badmenredisdev
+    command: redis-server --appendonly yes --appendfsync everysec
+    volumes:
+      # PERSISTENT: Redis AOF data in local dev-volumes
+      - ./dev-volumes/redis-data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - badmen_network
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: badmenbackenddev
+    env_file:
+      - app.properties
+    environment:
+      # Override specific variables if needed
+      DATABASE_URL: postgresql://${DB_USER:-badmen_user}:${DB_PASSWORD:-badmen_secure_pass_2024}@postgres:5432/${DB_NAME:-badmen}
+      REDIS_URL: redis://redis:6379/0
+      FRONTEND_URL: ${HOST_URL:-http://localhost:8000}
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      # Source code for hot-reload (development only)
+      - ./backend:/app
+      - ./frontend:/app/frontend
+      # PERSISTENT: Uploaded files in local dev-volumes
+      - ./dev-volumes/uploads:/app/uploads
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - badmen_network
+    restart: unless-stopped
+    # Development mode with hot-reload
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+networks:
+  badmen_network:
+    driver: bridge
+
+# ============================================
+# VOLUMES SUMMARY (Development)
+# ============================================
+# All persistent data is stored in ./dev-volumes/:
+#   - ./dev-volumes/postgres-data/   (PostgreSQL database)
+#   - ./dev-volumes/redis-data/      (Redis AOF persistence)
+#   - ./dev-volumes/uploads/         (User uploaded images)
+#     - ./dev-volumes/uploads/profile_pics/
+#     - ./dev-volumes/uploads/group_pics/
+# ============================================

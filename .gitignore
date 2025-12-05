@@ -1,0 +1,91 @@
+# ============================================
+# Python
+# ============================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+*.egg-info/
+dist/
+build/
+*.pyc
+
+# ============================================
+# Configuration Files (SENSITIVE!)
+# ============================================
+# NEVER commit actual configuration with secrets
+.env
+app.properties
+
+# Only the example template should be committed
+# app.properties.example is NOT ignored (committed)
+
+# ============================================
+# Docker Volumes
+# ============================================
+# Old volumes directory (if exists)
+volumes/
+
+# Development volumes - contains persistent data
+dev-volumes/
+dev-volumes/*
+
+# ============================================
+# IDE / Editors
+# ============================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*.swn
+.vimrc
+.editorconfig
+
+# ============================================
+# OS Specific
+# ============================================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ============================================
+# Uploads (local testing)
+# ============================================
+uploads/
+!uploads/.gitkeep
+
+# ============================================
+# Logs & Temporary Files
+# ============================================
+*.log
+*.tmp
+*.temp
+*.bak
+*.cache
+
+# ============================================
+# Database & Backups
+# ============================================
+*.db
+*.sqlite
+*.sqlite3
+*.sql.gz
+backups/
+
+# ============================================
+# Testing & Coverage
+# ============================================
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# ============================================
+# Documentation Build
+# ============================================
+docs/_build/
+site/

@@ -1,0 +1,103 @@
+# ============================================
+# BadMen Chat - Configuration Template
+# ============================================
+# This is a template file. Copy it to 'app.properties' and fill with real values.
+# DO NOT commit app.properties to the repository!
+
+# ============================================
+# ENVIRONMENT CONFIGURATION
+# ============================================
+# Values: development | production
+APP_ENV=development
+
+# ============================================
+# URLS & HOSTS
+# ============================================
+# Development: http://localhost:8000
+# Production: https://www.weird-core.com
+HOST_URL=http://localhost:8000
+
+# ============================================
+# DATABASE CONFIGURATION
+# ============================================
+# PostgreSQL connection details
+DB_HOST=postgres
+DB_PORT=5432
+DB_NAME=badmen
+DB_USER=badmen_user
+DB_PASSWORD=change-this-secure-password
+
+# Full DATABASE_URL (alternative to individual components)
+# Format: postgresql://user:password@host:port/database
+DATABASE_URL=postgresql://badmen_user:change-this-secure-password@postgres:5432/badmen
+
+# ============================================
+# REDIS CONFIGURATION
+# ============================================
+# Redis connection URL
+# Format: redis://host:port/db
+REDIS_URL=redis://redis:6379/0
+
+# ============================================
+# SECURITY
+# ============================================
+# SECRET_KEY: Must be a strong random string (minimum 32 characters)
+# Generate with: openssl rand -hex 32
+SECRET_KEY=change-this-to-a-very-long-random-secret-key-minimum-32-characters
+
+# JWT Algorithm (do not change unless you know what you're doing)
+ALGORITHM=HS256
+
+# Access token expiration in minutes (default: 1440 = 24 hours)
+ACCESS_TOKEN_EXPIRE_MINUTES=1440
+
+# ============================================
+# EMAIL CONFIGURATION (SMTP)
+# ============================================
+SMTP_HOST=mail.example.com
+SMTP_PORT=465
+SMTP_USER=noreply@example.com
+SMTP_PASS=your-smtp-password-here
+
+# Email sender information
+EMAIL_FROM=noreply@example.com
+EMAIL_FROM_NAME=BadMen Chat
+
+# ============================================
+# UPLOAD CONFIGURATION
+# ============================================
+# Upload directory (inside container)
+UPLOAD_DIR=/app/uploads
+
+# Max upload size in bytes (default: 5242880 = 5MB)
+MAX_UPLOAD_SIZE=5242880
+
+# ============================================
+# CHAT SETTINGS
+# ============================================
+# Message lifetime in hours before auto-deletion
+MESSAGE_LIFETIME_HOURS=1
+
+# Days of inactivity before group is considered inactive
+INACTIVE_GROUP_DAYS=3
+
+# Days of inactivity before chat is considered inactive
+INACTIVE_CHAT_DAYS=3
+
+# Maximum groups per user
+MAX_GROUPS_PER_USER=3
+
+# Number of reports before automatic ban
+MAX_REPORTS_BEFORE_BAN=5
+
+# Identical messages threshold for spam detection
+SPAM_MESSAGE_THRESHOLD=3
+
+# ============================================
+# ADMIN DEFAULT CREDENTIALS
+# ============================================
+# These credentials are used to create the default admin user
+# CHANGE THESE IN PRODUCTION!
+ADMIN_EMAIL=admin@badmen.local
+ADMIN_NICKNAME=admin
+ADMIN_PASSWORD=admin123
